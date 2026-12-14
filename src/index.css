@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-canvas: #F8F7F2;
+  --color-surface: #FFFFFF;
+  --color-ink: #202020;
+  --color-muted: #737373;
+  --color-accent-lime: #B9E769;
+  --color-accent-blue: #A8C7FA;
+  --color-highlight: #FFD166;
+  --color-brutal: #242424;
+  --color-subtle: #E5E3DA;
+
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-brutal-xs: 2px 2px 0px #242424;
+  --shadow-brutal-sm: 3px 3px 0px #242424;
+  --shadow-brutal: 4px 4px 0px #242424;
+  --shadow-soft: 0 2px 12px rgba(32, 32, 32, 0.05);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Native top-layer modal dialog scroll containment & backdrop (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(32, 32, 32, 0.45);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
