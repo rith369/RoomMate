@@ -45,6 +45,33 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+/* Native styled <progress> for compatibility breakdown bars (Modern Web Guidance) */
+progress.compat-progress {
+  appearance: none;
+  border: 1.5px solid #242424;
+  border-radius: 9999px;
+  background: #F8F7F2;
+  overflow: clip;
+  block-size: 0.75rem;
+  inline-size: 100%;
+}
+
+progress.compat-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.compat-progress::-webkit-progress-value {
+  background: var(--compat-fill, #B9E769);
+  border-radius: 9999px;
+  transition: inline-size 0.3s ease;
+}
+
+progress.compat-progress::-moz-progress-bar {
+  background: var(--compat-fill, #B9E769);
+  border-radius: 9999px;
+  transition: inline-size 0.3s ease;
+}
+
 @media (max-width: 1023px) {
   html {
     scroll-padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));

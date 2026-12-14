@@ -66,6 +66,12 @@ export type PetPreferenceOption =
   | 'Pet Friendly'
   | 'Have a Pet';
 
+export type CookingHabitOption =
+  | 'Cooks Daily (Khmer & Asian Meals)'
+  | 'Occasional Home Cooking'
+  | 'Meal-Prep & Shared Groceries'
+  | 'Takeout & Campus Canteens';
+
 export type RoommateGenderOption = 'Female only' | 'Male only' | 'Any gender';
 
 export type RoommateTraitKey =
@@ -113,6 +119,7 @@ export interface LifestyleQuestionnaireAnswers {
   studyHabit: StudyHabitOption;
   socialHabit: SocialHabitOption;
   petPreference: PetPreferenceOption;
+  cookingHabit?: CookingHabitOption;
 
   // Step 4: Roommate Preferences
   preferredRoommateGender: RoommateGenderOption;

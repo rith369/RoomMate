@@ -255,7 +255,13 @@ export function DemoAccountOverviewModal({
                   <div className="flex items-center gap-2">
                     <Badge
                       variant={
-                        booking.status === 'Active Lease' ? 'lime' : 'highlight'
+                        booking.status === 'Confirmed'
+                          ? 'lime'
+                          : booking.status === 'Completed'
+                            ? 'blue'
+                            : booking.status === 'Pending'
+                              ? 'highlight'
+                              : 'neutral'
                       }
                       brutal
                     >

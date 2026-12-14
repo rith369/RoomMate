@@ -6,13 +6,23 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import {
+  LEGACY_STUB_BOOKING_IDS,
+  SEEDED_BOOKINGS_BY_ACCOUNT_ID,
+  canCancelBooking,
+} from '../data/bookings';
 import { DEFAULT_DEMO_ACCOUNT_ID, DEMO_ACCOUNTS } from '../data/demoAccounts';
 import { deriveQuestionnaireAnswersFromAccount } from '../data/questionnaireOptions';
+import { ROOMS_DATA, getRoomById } from '../data/rooms';
 import type {
   AuthSession,
+  BookingStatus,
   BookingSummary,
   DemoUserAccount,
   LifestyleQuestionnaireAnswers,
+  PaymentRecord,
+  PaymentStatus,
+  PaymentType,
   RegisterInput,
   RememberMeState,
   RoomListing,
@@ -34,6 +44,109 @@ const INITIAL_REMEMBER: RememberMeState = {
   email: '',
 };
 
+function normalizeBookingStatus(status: string | undefined): BookingStatus {
+  if (status === 'Active Lease' || status === 'Confirmed') return 'Confirmed';
+  if (status === 'Pending Approval' || status === 'Pending') return 'Pending';
+  if (status === 'Rejected') return 'Rejected';
+  if (status === 'Cancelled') return 'Cancelled';
+  if (status === 'Completed') return 'Completed';
+  return 'Pending';
+}
+
+function normalizePaymentStatus(status: string | undefined): PaymentStatus {
+  if (status === 'Paid') return 'Paid';
+  if (status === 'Upcoming' || status === 'Unpaid') return 'Unpaid';
+  if (status === 'Overdue') return 'Overdue';
+  return 'Pending';
+}
+
+function inferPaymentType(label: string, explicitType?: PaymentType): PaymentType {
+  if (explicitType) return explicitType;
+  const lower = label.toLowerCase();
+  if (lower.includes('deposit')) return 'Security Deposit';
+  if (lower.includes('first month') || lower.includes('move-in')) {
+    return "First Month's Rent";
+  }
+  if (lower.includes('rent')) return 'Monthly Rent';
+  return 'Other Charges';
+}
+
+function normalizeBooking(raw: BookingSummary): BookingSummary {
+  const fallbackRoom =
+    (raw.roomId ? getRoomById(raw.roomId) : undefined) ?? ROOMS_DATA[0];
+  const bookingReference =
+    raw.bookingReference || `RM-BKG-${raw.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-6)}`;
+
+  const payments: PaymentRecord[] = (raw.payments ?? []).map((pay, idx) => ({
+    ...pay,
+    paymentReference:
+      pay.paymentReference ||
+      `PAY-${pay.id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-6) || idx + 1}`,
+    bookingId: pay.bookingId || raw.id,
+    bookingReference: pay.bookingReference || bookingReference,
+    propertyTitle: pay.propertyTitle || raw.propertyTitle || fallbackRoom.title,
+    paymentType: inferPaymentType(pay.label, pay.paymentType),
+    status: normalizePaymentStatus(pay.status),
+    notes:
+      pay.notes ||
+      'Simulated demo record saved locally in browser storage.',
+  }));
+
+  return {
+    ...raw,
+    bookingReference,
+    roomId: raw.roomId || fallbackRoom.id,
+    fullAddress:
+      raw.fullAddress || `${raw.street}, ${raw.district}, Phnom Penh`,
+    propertyImage: raw.propertyImage || fallbackRoom.imageUrl,
+    galleryImages:
+      raw.galleryImages && raw.galleryImages.length > 0
+        ? raw.galleryImages
+        : fallbackRoom.galleryImages,
+    bookingDate:
+      raw.bookingDate ||
+      (raw.submittedAt ? raw.submittedAt.slice(0, 10) : raw.leaseStart),
+    moveInDate: raw.moveInDate || raw.leaseStart,
+    status: normalizeBookingStatus(raw.status),
+    landlord: raw.landlord || fallbackRoom.owner,
+    rentalTerms:
+      raw.rentalTerms && raw.rentalTerms.length > 0
+        ? raw.rentalTerms
+        : fallbackRoom.rentalRules,
+    payments,
+  };
+}
+
+function reconcileDemoBookings(
+  accountId: string,
+  storedBookings: BookingSummary[] | undefined
+): BookingSummary[] {
+  const currentBookings = (storedBookings ?? []).map(normalizeBooking);
+  const seeded = SEEDED_BOOKINGS_BY_ACCOUNT_ID[accountId];
+  if (!seeded) {
+    return currentBookings;
+  }
+
+  const hasLegacyStub = currentBookings.some((b) =>
+    LEGACY_STUB_BOOKING_IDS.has(b.id)
+  );
+  const needsRichUpgrade =
+    hasLegacyStub ||
+    (currentBookings.length <= 2 &&
+      currentBookings.every((b) => b.id === 'bkg-tk-101'));
+
+  if (!needsRichUpgrade) {
+    return currentBookings;
+  }
+
+  const seededIds = new Set(seeded.map((b) => b.id));
+  const customUserBookings = currentBookings.filter(
+    (b) => !LEGACY_STUB_BOOKING_IDS.has(b.id) && !seededIds.has(b.id)
+  );
+
+  return [...customUserBookings, ...seeded];
+}
+
 function normalizeAccount(account: DemoUserAccount): DemoUserAccount {
   return {
     ...account,
@@ -42,6 +155,7 @@ function normalizeAccount(account: DemoUserAccount): DemoUserAccount {
       ...deriveQuestionnaireAnswersFromAccount(account),
       ...(account.questionnaireAnswers ?? {}),
     },
+    bookings: reconcileDemoBookings(account.id, account.bookings),
   };
 }
 
@@ -106,6 +220,8 @@ interface AuthContextValue {
     leaseMonths: number;
     message: string;
   }) => BookingSummary;
+  cancelBooking: (bookingId: string, reason?: string) => boolean;
+  markPaymentAsPaid: (bookingId: string, paymentId: string) => boolean;
   switchAccount: (accountId: string) => void;
   logout: () => void;
   resetDemoData: () => void;
@@ -460,30 +576,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const endDate = new Date(startDate);
       endDate.setMonth(endDate.getMonth() + params.leaseMonths);
 
+      const now = new Date();
+      const todayIso = now.toISOString().slice(0, 10);
+      const shortSuffix = now.getTime().toString().slice(-6);
+      const bookingId = `bkg-${shortSuffix}`;
+      const bookingReference = `RM-BKG-${now.getFullYear()}-${shortSuffix.slice(-3)}`;
+
       const newBooking: BookingSummary = {
-        id: `bkg-${Date.now().toString().slice(-6)}`,
+        id: bookingId,
+        bookingReference,
         roomId: params.room.id,
         propertyTitle: params.room.title,
         roomLabel: `${params.room.roomType} (${params.room.floorLabel})`,
         district: params.room.district,
         street: params.room.street,
+        fullAddress: params.room.fullAddress,
+        propertyImage: params.room.imageUrl,
+        galleryImages: params.room.galleryImages,
         monthlyRentUsd: params.room.monthlyRentUsd,
         depositUsd: params.room.depositUsd,
+        bookingDate: todayIso,
+        moveInDate: params.moveInDate,
         leaseStart: params.moveInDate,
         leaseEnd: Number.isNaN(endDate.getTime())
           ? params.moveInDate
           : endDate.toISOString().slice(0, 10),
-        status: 'Pending Approval',
+        durationMonths: params.leaseMonths,
+        status: 'Pending',
         nextPaymentDue: params.moveInDate,
         requestMessage: params.message.trim(),
-        submittedAt: new Date().toISOString(),
+        submittedAt: now.toISOString(),
+        landlord: params.room.owner,
+        rentalTerms: params.room.rentalRules,
         payments: [
           {
-            id: `pay-${Date.now().toString().slice(-6)}`,
-            label: 'Refundable Holding Deposit (Demo)',
-            amountUsd: Math.min(50, params.room.depositUsd),
+            id: `pay-dep-${shortSuffix}`,
+            paymentReference: `PAY-${now.getFullYear()}-${shortSuffix.slice(-3)}A`,
+            bookingId,
+            bookingReference,
+            propertyTitle: params.room.title,
+            paymentType: 'Security Deposit',
+            label: 'Refundable Holding & Security Deposit (Demo)',
+            amountUsd: params.room.depositUsd,
             dueDate: params.moveInDate,
             status: 'Pending',
+            notes:
+              'Simulated demo record: Refundable security deposit pending host confirmation.',
+          },
+          {
+            id: `pay-rent-${shortSuffix}`,
+            paymentReference: `PAY-${now.getFullYear()}-${shortSuffix.slice(-3)}B`,
+            bookingId,
+            bookingReference,
+            propertyTitle: params.room.title,
+            paymentType: "First Month's Rent",
+            label: "First Month's Rent upon Move-In (Demo)",
+            amountUsd: params.room.monthlyRentUsd,
+            dueDate: params.moveInDate,
+            status: 'Unpaid',
+            notes:
+              'Simulated demo record: Due at key handover if booking request is approved.',
           },
         ],
       };
@@ -506,6 +658,97 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return newBooking;
     },
     [currentUser.id, setAccounts]
+  );
+
+  const cancelBooking = useCallback(
+    (bookingId: string, reason?: string): boolean => {
+      const targetBooking = currentUser.bookings.find(
+        (b) => b.id === bookingId
+      );
+      if (!targetBooking || !canCancelBooking(targetBooking)) {
+        return false;
+      }
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const cleanReason =
+        reason?.trim() || 'Cancelled by tenant from My Bookings dashboard.';
+
+      setAccounts((prev) =>
+        prev.map((acc) => {
+          if (acc.id !== currentUser.id) return normalizeAccount(acc);
+          const normalized = normalizeAccount(acc);
+          return {
+            ...normalized,
+            bookings: normalized.bookings.map((booking) => {
+              if (booking.id !== bookingId) return booking;
+              return {
+                ...booking,
+                status: 'Cancelled',
+                cancelledAt: todayIso,
+                cancellationReason: cleanReason,
+                payments: booking.payments.filter(
+                  (pay) => pay.status === 'Paid'
+                ),
+              };
+            }),
+          };
+        })
+      );
+
+      setStatusBanner(
+        `Booking ${targetBooking.bookingReference} (${targetBooking.propertyTitle}) cancelled and moved to Booking History.`
+      );
+      return true;
+    },
+    [currentUser.bookings, currentUser.id, setAccounts]
+  );
+
+  const markPaymentAsPaid = useCallback(
+    (bookingId: string, paymentId: string): boolean => {
+      const targetBooking = currentUser.bookings.find(
+        (b) => b.id === bookingId
+      );
+      const targetPayment = targetBooking?.payments.find(
+        (p) => p.id === paymentId
+      );
+      if (!targetBooking || !targetPayment || targetPayment.status === 'Paid') {
+        return false;
+      }
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      setAccounts((prev) =>
+        prev.map((acc) => {
+          if (acc.id !== currentUser.id) return normalizeAccount(acc);
+          const normalized = normalizeAccount(acc);
+          return {
+            ...normalized,
+            bookings: normalized.bookings.map((booking) => {
+              if (booking.id !== bookingId) return booking;
+              return {
+                ...booking,
+                payments: booking.payments.map((payment) =>
+                  payment.id === paymentId
+                    ? {
+                        ...payment,
+                        status: 'Paid',
+                        paidDate: todayIso,
+                        notes: `${payment.notes} Marked as Paid in demo mode on ${todayIso}.`,
+                      }
+                    : payment
+                ),
+              };
+            }),
+          };
+        })
+      );
+
+      setStatusBanner(
+        `Demo payment ${targetPayment.paymentReference} ($${targetPayment.amountUsd} USD) marked as Paid.`
+      );
+      return true;
+    },
+    [currentUser.bookings, currentUser.id, setAccounts]
   );
 
   const switchAccount = useCallback(
@@ -558,6 +801,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isRoomSaved,
       toggleSavedRoom,
       submitBookingRequest,
+      cancelBooking,
+      markPaymentAsPaid,
       switchAccount,
       logout,
       resetDemoData,
@@ -579,6 +824,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isRoomSaved,
       toggleSavedRoom,
       submitBookingRequest,
+      cancelBooking,
+      markPaymentAsPaid,
       switchAccount,
       logout,
       resetDemoData,

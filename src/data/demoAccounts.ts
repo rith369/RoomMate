@@ -1,4 +1,5 @@
 import type { DemoUserAccount } from '../types';
+import { DARA_BOOKINGS, SOPHEA_BOOKINGS } from './bookings';
 
 export const DEMO_ACCOUNTS: DemoUserAccount[] = [
   {
@@ -99,68 +100,7 @@ export const DEMO_ACCOUNTS: DemoUserAccount[] = [
       petPolicy: 'Cats okay',
       languages: ['Khmer', 'English'],
     },
-    bookings: [
-      {
-        id: 'bkg-tk-302',
-        propertyTitle: 'Toul Kork Student Residence',
-        roomLabel: 'Room 3B (Private Balcony)',
-        district: 'Toul Kork',
-        street: 'Street 289, Toul Kork',
-        monthlyRentUsd: 165,
-        depositUsd: 165,
-        leaseStart: '2026-08-01',
-        leaseEnd: '2027-01-31',
-        status: 'Active Lease',
-        nextPaymentDue: '2027-01-05',
-        payments: [
-          {
-            id: 'pay-tk-dep',
-            label: 'Refundable Security Deposit',
-            amountUsd: 165,
-            dueDate: '2026-07-28',
-            paidDate: '2026-07-28',
-            status: 'Paid',
-          },
-          {
-            id: 'pay-tk-dec',
-            label: 'December 2026 Rent + Water/EDC',
-            amountUsd: 183,
-            dueDate: '2026-12-05',
-            paidDate: '2026-12-03',
-            status: 'Paid',
-          },
-          {
-            id: 'pay-tk-jan',
-            label: 'January 2027 Rent',
-            amountUsd: 165,
-            dueDate: '2027-01-05',
-            status: 'Upcoming',
-          },
-        ],
-      },
-      {
-        id: 'bkg-tk-101',
-        propertyTitle: 'Sunlit Modern Studio near RUPP & IFL',
-        roomLabel: 'Unit 504 (5th Floor East)',
-        district: 'Toul Kork',
-        street: 'Street 315, Boeung Kak 2',
-        monthlyRentUsd: 185,
-        depositUsd: 185,
-        leaseStart: '2027-01-15',
-        leaseEnd: '2027-07-15',
-        status: 'Pending Approval',
-        nextPaymentDue: '2026-12-20',
-        payments: [
-          {
-            id: 'pay-tk-hold',
-            label: 'Refundable Viewing & Holding Deposit',
-            amountUsd: 50,
-            dueDate: '2026-12-20',
-            status: 'Pending',
-          },
-        ],
-      },
-    ],
+    bookings: SOPHEA_BOOKINGS,
   },
   {
     id: 'demo-dara',
@@ -253,38 +193,7 @@ export const DEMO_ACCOUNTS: DemoUserAccount[] = [
       petPolicy: 'No pets',
       languages: ['Khmer', 'English'],
     },
-    bookings: [
-      {
-        id: 'bkg-bkk-410',
-        propertyTitle: 'Bassac Garden Residence',
-        roomLabel: 'Apt 4A (Shared 2BR)',
-        district: 'Boeung Keng Kang 1 (BKK1)',
-        street: 'Street 306, Sangkat BKK1',
-        monthlyRentUsd: 250,
-        depositUsd: 250,
-        leaseStart: '2026-06-01',
-        leaseEnd: '2027-02-28',
-        status: 'Active Lease',
-        nextPaymentDue: '2027-01-01',
-        payments: [
-          {
-            id: 'pay-bkk-dec',
-            label: 'December 2026 Rent Share',
-            amountUsd: 250,
-            dueDate: '2026-12-01',
-            paidDate: '2026-12-01',
-            status: 'Paid',
-          },
-          {
-            id: 'pay-bkk-jan',
-            label: 'January 2027 Rent Share',
-            amountUsd: 250,
-            dueDate: '2027-01-01',
-            status: 'Upcoming',
-          },
-        ],
-      },
-    ],
+    bookings: DARA_BOOKINGS,
   },
 ];
 

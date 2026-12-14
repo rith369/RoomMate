@@ -11,9 +11,11 @@ export type {
 } from './room';
 export type {
   BookingStatus,
+  PaymentType,
   PaymentStatus,
   PaymentRecord,
   BookingSummary,
+  BookingRecord,
 } from './booking';
 export type {
   UserRoleType,
@@ -36,6 +38,7 @@ export type {
   StudyHabitOption,
   SocialHabitOption,
   PetPreferenceOption,
+  CookingHabitOption,
   RoommateGenderOption,
   RoommateTraitKey,
   HouseholdVibeOption,
@@ -43,7 +46,16 @@ export type {
   LifestyleQuestionnaireAnswers,
   QuestionnaireDraft,
 } from './questionnaire';
-export type { RoommateProfileSummary } from './roommate';
+export type {
+  RoommateProfileSummary,
+  RoommateUniversityGroup,
+  VoluntaryContactLinks,
+  RoommateProfile,
+  CompatibilityMatchLabel,
+  CompatibilityDimensionKey,
+  CompatibilityDimensionScore,
+  RoommateCompatibilityResult,
+} from './roommate';
 export type {
   ArticleAuthor,
   ArticleCategory,
