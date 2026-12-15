@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
   Clock,
+  Handshake,
+  Lock,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   Sparkles,
   Trophy,
   Users,
-  X,
 } from 'lucide-react';
 import { MyRoommatePreferencesSection } from '../components/roommates/MyRoommatePreferencesSection';
 import { RoommateCard } from '../components/roommates/RoommateCard';
@@ -16,9 +16,11 @@ import {
   RoommateFiltersPanel,
   type RoommateFilterCriteria,
 } from '../components/roommates/RoommateFiltersPanel';
+import { TopMatchSpotlight } from '../components/roommates/TopMatchSpotlight';
 import { Badge, Button, Card } from '../components/ui';
 import { ROOMMATES_DATA } from '../data/roommates';
 import { useAuth } from '../hooks/useAuth';
+import { useRoommateMatches } from '../hooks/useRoommateMatches';
 import type { RoommateCompatibilityResult, RoommateProfile } from '../types';
 import { calculateRoommateCompatibility } from '../utils/roommateCompatibility';
 
@@ -32,8 +34,15 @@ interface ScoredRoommate {
 export function FindRoommates() {
   const { currentUser } = useAuth();
   const userPrefs = currentUser.questionnaireAnswers;
+  const {
+    getMatchStatus,
+    agreeToMatch,
+    simulateCandidateAgree,
+    withdrawMatch,
+    mutualMatchCount,
+    incomingRequestCount,
+  } = useRoommateMatches(currentUser.id);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [draftFilters, setDraftFilters] = useState<RoommateFilterCriteria>(
     INITIAL_ROOMMATE_FILTERS
@@ -64,24 +73,16 @@ export function FindRoommates() {
     return count;
   }, [appliedFilters]);
 
-  const hasActiveSearchOrFilters =
-    Boolean(searchQuery.trim()) ||
-    activeFilterCount > 0 ||
-    sortBy !== 'compatibility';
+  const hasActiveFiltersOrSort =
+    activeFilterCount > 0 || sortBy !== 'compatibility';
 
   const filteredProfiles = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     const minB =
       appliedFilters.minBudget !== '' ? Number(appliedFilters.minBudget) : null;
     const maxB =
       appliedFilters.maxBudget !== '' ? Number(appliedFilters.maxBudget) : null;
 
     const list = scoredProfiles.filter(({ profile }) => {
-      if (q) {
-        const haystack = `${profile.fullName} ${profile.preferredLocations.join(' ')} ${profile.universityOrOccupation} ${profile.hometown}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
-
       if (
         appliedFilters.location !== 'All' &&
         !profile.preferredLocations.includes(appliedFilters.location)
@@ -153,7 +154,7 @@ export function FindRoommates() {
           return b.compatibility.score - a.compatibility.score;
       }
     });
-  }, [scoredProfiles, searchQuery, appliedFilters, sortBy]);
+  }, [scoredProfiles, appliedFilters, sortBy]);
 
   // Curated Sections
   const recommendedRoommates = useMemo(() => {
@@ -174,6 +175,19 @@ export function FindRoommates() {
       .slice(0, 3);
   }, [scoredProfiles]);
 
+  const spotlightMatches = useMemo(() => {
+    const preferredGender = userPrefs.preferredRoommateGender;
+    const pool = [...scoredProfiles]
+      .filter(({ profile }) => {
+        if (preferredGender === 'Female only') return profile.gender === 'Female';
+        if (preferredGender === 'Male only') return profile.gender === 'Male';
+        return true;
+      })
+      .sort((a, b) => b.compatibility.score - a.compatibility.score);
+
+    return (pool.length > 0 ? pool : highestCompatibility).slice(0, 4);
+  }, [scoredProfiles, userPrefs.preferredRoommateGender, highestCompatibility]);
+
   const recentlyJoined = useMemo(() => {
     return [...scoredProfiles]
       .sort((a, b) => b.profile.joinedDate.localeCompare(a.profile.joinedDate))
@@ -193,7 +207,6 @@ export function FindRoommates() {
   const handleClearFilters = () => {
     setDraftFilters(INITIAL_ROOMMATE_FILTERS);
     setAppliedFilters(INITIAL_ROOMMATE_FILTERS);
-    setSearchQuery('');
     setSortBy('compatibility');
   };
 
@@ -225,100 +238,100 @@ export function FindRoommates() {
         </div>
       </section>
 
-      {/* 2. My Roommate Preferences (Editable + LocalStorage Sync) */}
+      {/* 2. Top Match Orbital Spotlight */}
+      <TopMatchSpotlight
+        currentUser={currentUser}
+        topMatches={spotlightMatches}
+        getMatchStatus={getMatchStatus}
+        onAgreeToMatch={agreeToMatch}
+        onSimulateCandidateAgree={simulateCandidateAgree}
+        onWithdrawMatch={withdrawMatch}
+      />
+
+      {/* 3. My Roommate Preferences (Editable + LocalStorage Sync) */}
       <MyRoommatePreferencesSection />
 
-      {/* 3. Search & Filter Toolbar */}
+      {/* 3. Sort, Filter & Mutual-Match Safety Toolbar */}
       <Card variant="featured" padding="md" className="space-y-4">
-        <search
-          aria-label="Search roommates by name or location"
-          className="flex flex-col md:flex-row md:items-end gap-3"
-        >
-          <div className="flex-1 space-y-1">
-            <label
-              htmlFor="roommate-search-input"
-              className="block text-xs font-bold text-[#202020]"
-            >
-              Search by Name or Phnom Penh Location
-            </label>
-            <div className="relative">
-              <Search
-                className="h-4 w-4 text-[#737373] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id="roommate-search-input"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Sreymom, Toul Kork, BKK1, RUPP, ITC..."
-                className="w-full h-11 rounded-xl bg-[#FFFFFF] border-[1.5px] border-[#D6D3C9] pl-10 pr-9 text-sm text-[#202020] placeholder:text-[#737373]/75 focus:outline-none focus:border-[#242424] focus:shadow-[2px_2px_0px_#242424]"
-              />
-              {searchQuery && (
-                <button
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="neutral" brutal>
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                Mutual-Match Privacy Gate
+              </Badge>
+              {mutualMatchCount > 0 && (
+                <Badge variant="lime" brutal>
+                  <Handshake className="h-3 w-3" aria-hidden="true" />
+                  {mutualMatchCount} Mutual Match
+                  {mutualMatchCount > 1 ? 'es' : ''}
+                </Badge>
+              )}
+              {incomingRequestCount > 0 && (
+                <Badge variant="highlight" brutal>
+                  {incomingRequestCount} Wants to Match
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-[#737373]">
+              Social media links stay hidden until <strong className="text-[#202020]">both users agree</strong> to match.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="sm:w-52 space-y-1">
+              <label
+                htmlFor="roommate-sort-select"
+                className="block text-xs font-bold text-[#202020]"
+              >
+                Sort Profiles
+              </label>
+              <select
+                id="roommate-sort-select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as RoommateSortMode)}
+                className="w-full h-11 rounded-xl bg-[#FFFFFF] border-[1.5px] border-[#D6D3C9] px-3 text-sm font-medium text-[#202020] focus:outline-none focus:border-[#242424]"
+              >
+                <option value="compatibility">Highest Compatibility</option>
+                <option value="budget-asc">Budget: Low to High</option>
+                <option value="newest">Recently Joined</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant={showFilters || activeFilterCount > 0 ? 'highlight' : 'brutal-outline'}
+                size="md"
+                aria-expanded={showFilters}
+                onClick={() => {
+                  setDraftFilters(appliedFilters);
+                  setShowFilters((prev) => !prev);
+                }}
+              >
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                <span>Filter</span>
+                {activeFilterCount > 0 && (
+                  <Badge variant="lime" brutal>
+                    {activeFilterCount}
+                  </Badge>
+                )}
+              </Button>
+
+              {hasActiveFiltersOrSort && (
+                <Button
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear roommate search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-[#F8F7F2] cursor-pointer"
+                  variant="outline"
+                  size="md"
+                  onClick={handleClearFilters}
                 >
-                  <X className="h-3.5 w-3.5 text-[#737373]" aria-hidden="true" />
-                </button>
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  <span>Clear</span>
+                </Button>
               )}
             </div>
           </div>
-
-          <div className="sm:w-52 space-y-1">
-            <label
-              htmlFor="roommate-sort-select"
-              className="block text-xs font-bold text-[#202020]"
-            >
-              Sort Profiles
-            </label>
-            <select
-              id="roommate-sort-select"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as RoommateSortMode)}
-              className="w-full h-11 rounded-xl bg-[#FFFFFF] border-[1.5px] border-[#D6D3C9] px-3 text-sm font-medium text-[#202020] focus:outline-none focus:border-[#242424]"
-            >
-              <option value="compatibility">Highest Compatibility</option>
-              <option value="budget-asc">Budget: Low to High</option>
-              <option value="newest">Recently Joined</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant={showFilters || activeFilterCount > 0 ? 'highlight' : 'brutal-outline'}
-              size="md"
-              aria-expanded={showFilters}
-              onClick={() => {
-                setDraftFilters(appliedFilters);
-                setShowFilters((prev) => !prev);
-              }}
-            >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              <span>Filter</span>
-              {activeFilterCount > 0 && (
-                <Badge variant="lime" brutal>
-                  {activeFilterCount}
-                </Badge>
-              )}
-            </Button>
-
-            {hasActiveSearchOrFilters && (
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                onClick={handleClearFilters}
-              >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                <span>Clear</span>
-              </Button>
-            )}
-          </div>
-        </search>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#737373] pt-2 border-t border-[#E5E3DA]">
           <span>
@@ -345,7 +358,7 @@ export function FindRoommates() {
       )}
 
       {/* Results View vs Discovery Sections */}
-      {hasActiveSearchOrFilters ? (
+      {hasActiveFiltersOrSort ? (
         <section aria-labelledby="filtered-roommates-heading" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
@@ -392,6 +405,7 @@ export function FindRoommates() {
                   key={profile.id}
                   profile={profile}
                   compatibility={compatibility}
+                  matchStatus={getMatchStatus(profile.id)}
                   isRecent={recentIdSet.has(profile.id)}
                   priorityImage={idx === 0}
                 />
@@ -428,6 +442,7 @@ export function FindRoommates() {
                   key={profile.id}
                   profile={profile}
                   compatibility={compatibility}
+                  matchStatus={getMatchStatus(profile.id)}
                   isRecent={recentIdSet.has(profile.id)}
                   priorityImage={idx === 0}
                 />
@@ -461,6 +476,7 @@ export function FindRoommates() {
                   key={profile.id}
                   profile={profile}
                   compatibility={compatibility}
+                  matchStatus={getMatchStatus(profile.id)}
                   isRecent={recentIdSet.has(profile.id)}
                 />
               ))}
@@ -479,7 +495,7 @@ export function FindRoommates() {
                   <span>Recently Joined</span>
                 </h2>
                 <p className="text-sm text-[#737373]">
-                  Students and young professionals who joined RoomMate this week.
+                  Students and young professionals who joined Roomly this week.
                 </p>
               </div>
             </div>
@@ -490,6 +506,7 @@ export function FindRoommates() {
                   key={profile.id}
                   profile={profile}
                   compatibility={compatibility}
+                  matchStatus={getMatchStatus(profile.id)}
                   isRecent
                 />
               ))}
@@ -516,6 +533,7 @@ export function FindRoommates() {
                   key={profile.id}
                   profile={profile}
                   compatibility={compatibility}
+                  matchStatus={getMatchStatus(profile.id)}
                   isRecent={recentIdSet.has(profile.id)}
                 />
               ))}

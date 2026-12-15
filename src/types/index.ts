@@ -50,6 +50,8 @@ export type {
   RoommateProfileSummary,
   RoommateUniversityGroup,
   VoluntaryContactLinks,
+  MutualMatchStatus,
+  RoommateMatchRecord,
   RoommateProfile,
   CompatibilityMatchLabel,
   CompatibilityDimensionKey,

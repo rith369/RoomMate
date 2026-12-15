@@ -1,18 +1,29 @@
 import {
   ArrowRight,
+  Clock,
+  ExternalLink,
   GraduationCap,
+  Handshake,
+  Lock,
   MapPin,
+  MessageCircle,
+  Send,
   ShieldCheck,
   Wallet,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { RoommateCompatibilityResult, RoommateProfile } from '../../types';
+import type {
+  MutualMatchStatus,
+  RoommateCompatibilityResult,
+  RoommateProfile,
+} from '../../types';
 import { Badge, Card } from '../ui';
 import { CompatibilityBadge } from './CompatibilityBadge';
 
 interface RoommateCardProps {
   profile: RoommateProfile;
   compatibility: RoommateCompatibilityResult;
+  matchStatus: MutualMatchStatus;
   isRecent?: boolean;
   priorityImage?: boolean;
 }
@@ -20,9 +31,19 @@ interface RoommateCardProps {
 export function RoommateCard({
   profile,
   compatibility,
+  matchStatus,
   isRecent = false,
   priorityImage = false,
 }: RoommateCardProps) {
+  const isMutualMatch = matchStatus === 'mutual_match';
+  const hasTelegram =
+    isMutualMatch &&
+    profile.contact.shareTelegram &&
+    Boolean(profile.contact.telegramUrl);
+  const hasMessenger =
+    isMutualMatch &&
+    profile.contact.shareMessenger &&
+    Boolean(profile.contact.messengerUrl);
   return (
     <Card
       variant="clean"
@@ -53,8 +74,25 @@ export function RoommateCard({
           />
         </div>
 
-        {/* Verified / Recent Pill */}
+        {/* Verified / Recent / Mutual Match Pill */}
         <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5 pointer-events-none">
+          {matchStatus === 'mutual_match' && (
+            <Badge variant="lime" brutal>
+              <Handshake className="h-3 w-3 text-[#202020]" aria-hidden="true" />
+              Mutual Match
+            </Badge>
+          )}
+          {matchStatus === 'incoming_request' && (
+            <Badge variant="highlight" brutal>
+              Wants to Match
+            </Badge>
+          )}
+          {matchStatus === 'request_sent' && (
+            <Badge variant="blue" brutal>
+              <Clock className="h-3 w-3 text-[#202020]" aria-hidden="true" />
+              Requested
+            </Badge>
+          )}
           {profile.verifiedProfile && (
             <Badge variant="neutral" brutal>
               <ShieldCheck className="h-3 w-3 text-[#202020]" aria-hidden="true" />
@@ -129,13 +167,51 @@ export function RoommateCard({
           {compatibility.matchReasons[0]}
         </p>
 
-        {/* View Profile CTA */}
-        <div className="pt-2 border-t border-[#E5E3DA]">
+        {/* Social Links (Unlocked ONLY when 2/2 mutually agreed) */}
+        <div className="pt-2 border-t border-[#E5E3DA] space-y-2">
+          {isMutualMatch ? (
+            <div className="flex flex-wrap gap-1.5">
+              {hasTelegram && profile.contact.telegramUrl && (
+                <a
+                  href={profile.contact.telegramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-xs font-bold rounded-xl bg-[#A8C7FA] text-[#202020] border-2 border-[#242424] shadow-[2px_2px_0px_#242424] hover:-translate-y-0.5 transition-all"
+                >
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Telegram</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+              {hasMessenger && profile.contact.messengerUrl && (
+                <a
+                  href={profile.contact.messengerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1.5 h-9 px-2.5 text-xs font-bold rounded-xl bg-[#FFD166] text-[#202020] border-2 border-[#242424] shadow-[2px_2px_0px_#242424] hover:-translate-y-0.5 transition-all"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Messenger</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          ) : (
+            <p className="text-[11px] text-[#737373] flex items-center gap-1.5">
+              <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Social links unlock when both users agree</span>
+            </p>
+          )}
+
           <Link
             to={`/find-roommates/${profile.id}`}
             className="w-full inline-flex items-center justify-center gap-1.5 h-10 px-4 text-sm font-semibold rounded-xl bg-[#B9E769] text-[#202020] border-2 border-[#242424] shadow-[2px_2px_0px_#242424] hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#242424] active:translate-x-[1px] active:translate-y-[1px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#242424]"
           >
-            <span>View Profile</span>
+            <span>
+              {matchStatus === 'incoming_request'
+                ? 'Review Match & Unlock'
+                : 'View Profile'}
+            </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

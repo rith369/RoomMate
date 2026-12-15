@@ -28,6 +28,7 @@ import type {
   RoomListing,
 } from '../types';
 import { useLocalStorage } from './useLocalStorage';
+import { resetRoommateMatchesStorage } from './useRoommateMatches';
 
 const ACCOUNTS_STORAGE_KEY = 'roommate_accounts_v1';
 const SESSION_STORAGE_KEY = 'roommate_session_v1';
@@ -239,14 +240,14 @@ function createNewRegisteredAccount(input: RegisterInput): DemoUserAccount {
     demoPassword: input.password,
     fullName: cleanName,
     age: 21,
-    roleTitle: 'New RoomMate Member',
+    roleTitle: 'New Roomly Member',
     organization: 'Phnom Penh, Cambodia',
     roleType: 'University Student',
     phone: '+855 12 000 000',
     currentDistrict: 'Toul Kork',
     avatarUrl: '',
     verifiedId: false,
-    bio: 'New RoomMate member setting up lifestyle preferences and exploring accommodation across Cambodia.',
+    bio: 'New Roomly member setting up lifestyle preferences and exploring accommodation across Cambodia.',
     memberSince: new Date().toISOString().slice(0, 10),
     questionnaireCompleted: false,
     questionnaireAnswers: deriveQuestionnaireAnswersFromAccount({
@@ -775,6 +776,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetDemoData = useCallback(() => {
     setAccounts(DEMO_ACCOUNTS);
+    resetRoommateMatchesStorage();
     setSession((prev) => ({
       isAuthenticated: prev.isAuthenticated,
       activeAccountId: DEFAULT_DEMO_ACCOUNT_ID,

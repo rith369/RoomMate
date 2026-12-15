@@ -58,7 +58,7 @@ export function PaymentDetailsModal({
         <div className="p-3.5 rounded-2xl border-2 border-[#242424] bg-[#FFD166]/45 text-xs text-[#202020] flex items-start gap-2.5">
           <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">
-            <strong>Simulated Demo Record:</strong> RoomMate does not connect to
+            <strong>Simulated Demo Record:</strong> Roomly does not connect to
             a real bank or payment gateway. No financial transaction occurs or
             is processed here.
           </p>

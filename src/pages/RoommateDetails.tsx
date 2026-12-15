@@ -2,9 +2,13 @@ import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
+  Check,
   CheckCircle2,
+  Clock,
+  Copy,
   ExternalLink,
   GraduationCap,
+  Handshake,
   Home,
   Info,
   Lock,
@@ -13,6 +17,7 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  UserCheck,
   Utensils,
   Wallet,
 } from 'lucide-react';
@@ -23,13 +28,21 @@ import { Badge, Button, Card } from '../components/ui';
 import { getRoommateTraitLabel } from '../data/questionnaireOptions';
 import { getRoommateById } from '../data/roommates';
 import { useAuth } from '../hooks/useAuth';
+import { useRoommateMatches } from '../hooks/useRoommateMatches';
 import { calculateRoommateCompatibility } from '../utils/roommateCompatibility';
 
 export function RoommateDetails() {
   const { roommateId } = useParams<{ roommateId: string }>();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const {
+    getMatchStatus,
+    agreeToMatch,
+    simulateCandidateAgree,
+    withdrawMatch,
+  } = useRoommateMatches(currentUser.id);
   const [contactOpen, setContactOpen] = useState(false);
+  const [copiedSidebarIntro, setCopiedSidebarIntro] = useState(false);
 
   const profile = roommateId ? getRoommateById(roommateId) : undefined;
 
@@ -63,11 +76,28 @@ export function RoommateDetails() {
     );
   }
 
+  const firstName = profile.fullName.split(' ')[0];
+  const matchStatus = getMatchStatus(profile.id);
+  const isMutualMatch = matchStatus === 'mutual_match';
   const hasTelegram =
-    profile.contact.shareTelegram && Boolean(profile.contact.telegramUrl);
+    isMutualMatch &&
+    profile.contact.shareTelegram &&
+    Boolean(profile.contact.telegramUrl);
   const hasMessenger =
-    profile.contact.shareMessenger && Boolean(profile.contact.messengerUrl);
-  const hasAnyContact = hasTelegram || hasMessenger;
+    isMutualMatch &&
+    profile.contact.shareMessenger &&
+    Boolean(profile.contact.messengerUrl);
+
+  const handleCopySidebarIntro = async () => {
+    const intro = `Hi ${firstName}! We mutually matched on Roomly (${compatibility.score}% compatibility). I'm also looking around ${profile.preferredLocations[0]}—would love to chat about teaming up!`;
+    try {
+      await navigator.clipboard.writeText(intro);
+      setCopiedSidebarIntro(true);
+      window.setTimeout(() => setCopiedSidebarIntro(false), 2500);
+    } catch {
+      setCopiedSidebarIntro(false);
+    }
+  };
 
   const getFillColor = (percent: number) => {
     if (percent >= 80) return '#B9E769';
@@ -97,12 +127,24 @@ export function RoommateDetails() {
             Edit My Preferences
           </Button>
           <Button
-            variant="primary"
+            variant={isMutualMatch ? 'primary' : 'highlight'}
             size="sm"
             onClick={() => setContactOpen(true)}
           >
-            <Send className="h-4 w-4" aria-hidden="true" />
-            <span>Contact {profile.fullName.split(' ')[0]}</span>
+            {isMutualMatch ? (
+              <Handshake className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Lock className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span>
+              {isMutualMatch
+                ? 'Social Links Unlocked'
+                : matchStatus === 'incoming_request'
+                  ? 'Accept Match to Unlock'
+                  : matchStatus === 'request_sent'
+                    ? 'Match Pending (1/2)'
+                    : 'Match to Unlock Social'}
+            </span>
           </Button>
         </div>
       </div>
@@ -407,77 +449,233 @@ export function RoommateDetails() {
           </Card>
         </div>
 
-        {/* Right Sticky Privacy-First Contact Sidebar */}
+        {/* Right Sticky Privacy-First Mutual-Match Sidebar */}
         <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
           <Card variant="featured" padding="lg" className="space-y-4">
-            <div className="space-y-1 pb-3 border-b border-[#E5E3DA]">
-              <h2 className="text-lg font-display font-bold text-[#202020]">
-                Contact {profile.fullName.split(' ')[0]}
-              </h2>
+            <div className="space-y-1.5 pb-3 border-b border-[#E5E3DA]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-display font-bold text-[#202020]">
+                  Match &amp; Social Media
+                </h2>
+                {matchStatus === 'mutual_match' && (
+                  <Badge variant="lime" brutal>
+                    <Handshake className="h-3 w-3" aria-hidden="true" />
+                    2/2 Agreed
+                  </Badge>
+                )}
+                {matchStatus === 'incoming_request' && (
+                  <Badge variant="highlight" brutal>
+                    1/2 Agreed
+                  </Badge>
+                )}
+                {matchStatus === 'request_sent' && (
+                  <Badge variant="blue" brutal>
+                    1/2 Pending
+                  </Badge>
+                )}
+                {matchStatus === 'unmatched' && (
+                  <Badge variant="neutral" brutal>
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    Locked
+                  </Badge>
+                )}
+              </div>
               <p className="text-xs text-[#737373]">
-                Voluntarily shared external links only &mdash; private info is never exposed without consent.
+                For safety, social media links stay private until both you and{' '}
+                <strong className="text-[#202020]">{firstName}</strong> agree to
+                match.
               </p>
             </div>
 
-            {hasAnyContact ? (
-              <div className="space-y-2.5">
-                {hasTelegram && profile.contact.telegramUrl && (
-                  <a
-                    href={profile.contact.telegramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-between gap-2 h-11 px-4 rounded-xl bg-[#B9E769] border-2 border-[#242424] shadow-[2px_2px_0px_#242424] text-sm font-bold text-[#202020] hover:-translate-y-0.5 transition-all"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                      <span>Telegram (Demo)</span>
-                    </span>
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                )}
+            <div role="status" aria-live="polite" className="space-y-3">
+              {matchStatus === 'unmatched' && (
+                <>
+                  <div className="p-3.5 rounded-xl bg-[#F8F7F2] border-2 border-[#242424] space-y-2 text-xs text-[#202020]">
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>0 of 2 Agreed &mdash; Social Links Hidden</span>
+                    </div>
+                    <p className="leading-relaxed text-[#737373]">
+                      Send a match request to {firstName}. Their Telegram or
+                      Messenger link will unlock directly once both of you agree.
+                    </p>
+                  </div>
 
-                {hasMessenger && profile.contact.messengerUrl && (
-                  <a
-                    href={profile.contact.messengerUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-between gap-2 h-11 px-4 rounded-xl bg-[#A8C7FA] border-2 border-[#242424] shadow-[2px_2px_0px_#242424] text-sm font-bold text-[#202020] hover:-translate-y-0.5 transition-all"
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    onClick={() => agreeToMatch(profile.id)}
                   >
-                    <span className="inline-flex items-center gap-2">
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                      <span>Messenger (Demo)</span>
-                    </span>
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                )}
+                    <Handshake className="h-4 w-4" aria-hidden="true" />
+                    <span>Agree to Match with {firstName}</span>
+                  </Button>
+                </>
+              )}
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  fullWidth
-                  onClick={() => setContactOpen(true)}
-                >
-                  Open Contact Card &amp; Intro Note
-                </Button>
-              </div>
-            ) : (
-              <div className="p-3.5 rounded-xl bg-[#FFD166]/25 border-2 border-[#242424] space-y-2 text-xs text-[#202020]">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Contact Links Kept Private</span>
+              {matchStatus === 'incoming_request' && (
+                <>
+                  <div className="p-3.5 rounded-xl bg-[#FFD166]/35 border-2 border-[#242424] space-y-2 text-xs text-[#202020]">
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <UserCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{firstName} Agreed to Match With You!</span>
+                    </div>
+                    <p className="leading-relaxed">
+                      Confirm your agreement below to complete the mutual match
+                      (2/2) and immediately reveal {firstName}&apos;s social
+                      media links.
+                    </p>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    onClick={() => agreeToMatch(profile.id)}
+                  >
+                    <Handshake className="h-4 w-4" aria-hidden="true" />
+                    <span>Agree &amp; Unlock Social Links</span>
+                  </Button>
+                </>
+              )}
+
+              {matchStatus === 'request_sent' && (
+                <>
+                  <div className="p-3.5 rounded-xl bg-[#A8C7FA]/30 border-2 border-[#242424] space-y-2 text-xs text-[#202020]">
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Waiting for {firstName} to Agree (1/2)</span>
+                    </div>
+                    <p className="leading-relaxed">
+                      You agreed to match. For safety, {firstName}&apos;s social
+                      media stays locked until they accept your match too.
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-[#F8F7F2] border border-[#E5E3DA] space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#737373]">
+                      Demo Simulation
+                    </p>
+                    <Button
+                      type="button"
+                      variant="highlight"
+                      size="sm"
+                      fullWidth
+                      onClick={() => simulateCandidateAgree(profile.id)}
+                    >
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      <span>Simulate {firstName} Agrees to Match</span>
+                    </Button>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    onClick={() => withdrawMatch(profile.id)}
+                  >
+                    Cancel Match Request
+                  </Button>
+                </>
+              )}
+
+              {isMutualMatch && (
+                <div className="space-y-3">
+                  <div className="p-3 rounded-xl bg-[#B9E769]/30 border-2 border-[#242424] text-xs text-[#202020] space-y-1">
+                    <p className="font-bold flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Mutual Match Confirmed!</span>
+                    </p>
+                    <p>
+                      Both you and {firstName} agreed &mdash; direct social
+                      media links are now unlocked below.
+                    </p>
+                  </div>
+
+                  {hasTelegram && profile.contact.telegramUrl && (
+                    <a
+                      href={profile.contact.telegramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-between gap-2 min-h-11 px-4 py-2 rounded-xl bg-[#B9E769] border-2 border-[#242424] shadow-[2px_2px_0px_#242424] text-sm font-bold text-[#202020] hover:-translate-y-0.5 transition-all"
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          Telegram &middot;{' '}
+                          {profile.contact.telegramHandle ?? 'Open Chat'}
+                        </span>
+                      </span>
+                      <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </a>
+                  )}
+
+                  {hasMessenger && profile.contact.messengerUrl && (
+                    <a
+                      href={profile.contact.messengerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-between gap-2 min-h-11 px-4 py-2 rounded-xl bg-[#A8C7FA] border-2 border-[#242424] shadow-[2px_2px_0px_#242424] text-sm font-bold text-[#202020] hover:-translate-y-0.5 transition-all"
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          Messenger &middot;{' '}
+                          {profile.contact.messengerLabel ?? profile.fullName}
+                        </span>
+                      </span>
+                      <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </a>
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={handleCopySidebarIntro}
+                    >
+                      {copiedSidebarIntro ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Copied Intro</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Copy Intro Note</span>
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setContactOpen(true)}
+                    >
+                      Open Card
+                    </Button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => withdrawMatch(profile.id)}
+                    className="w-full text-center text-xs font-semibold text-[#737373] underline underline-offset-4 hover:text-[#202020] pt-1 cursor-pointer"
+                  >
+                    Withdraw Match (Re-lock Social Links)
+                  </button>
                 </div>
-                <p className="leading-relaxed">
-                  {profile.contact.contactNote ??
-                    `${profile.fullName} has not shared public Telegram or Messenger links.`}
-                </p>
-              </div>
-            )}
+              )}
+            </div>
 
             <div className="pt-2 border-t border-[#E5E3DA] text-[11px] text-[#737373] space-y-1">
-              <p>Joined RoomMate: {profile.joinedDate}</p>
+              <p>Joined Roomly: {profile.joinedDate}</p>
               <p>
-                Demo prototype: external Telegram &amp; Messenger URLs are fictional placeholder links.
+                Demo prototype: social media links only appear after mutual agreement and point to fictional demo URLs.
               </p>
             </div>
           </Card>
@@ -489,6 +687,10 @@ export function RoommateDetails() {
         onClose={() => setContactOpen(false)}
         profile={profile}
         compatibilityScore={compatibility.score}
+        matchStatus={matchStatus}
+        onAgreeToMatch={() => agreeToMatch(profile.id)}
+        onSimulateCandidateAgree={() => simulateCandidateAgree(profile.id)}
+        onWithdrawMatch={() => withdrawMatch(profile.id)}
       />
     </div>
   );

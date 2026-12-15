@@ -29,7 +29,7 @@ export function BookingCard({
     >
       <div className="flex flex-col md:flex-row">
         {/* Property Image */}
-        <div className="relative md:w-64 lg:w-72 shrink-0 bg-[#E5E3DA]">
+        <div className="relative md:w-56 xl:w-64 shrink-0 bg-[#E5E3DA]">
           <img
             src={booking.propertyImage}
             alt={booking.propertyTitle}

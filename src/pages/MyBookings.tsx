@@ -20,6 +20,7 @@ import {
   MarkPaidConfirmModal,
   PaymentCard,
   PaymentDetailsModal,
+  RentalCalendarPanel,
 } from '../components/bookings';
 import { Button, Card, Input } from '../components/ui';
 import {
@@ -400,13 +401,14 @@ export function MyBookings() {
         </div>
       </section>
 
-      {/* Navigation Tabs */}
-      <section className="space-y-6">
-        <div
-          role="tablist"
-          aria-label="My Bookings sections"
-          className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1.5 border-b border-[#E5E3DA]"
-        >
+      {/* Main 2-Column Workspace: Tabs/Cards (Left) + Always-Visible Rental Calendar (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-7 xl:col-span-8 space-y-6 order-2 lg:order-1">
+          <div
+            role="tablist"
+            aria-label="My Bookings sections"
+            className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1.5 border-b border-[#E5E3DA]"
+          >
           {tabs.map((tab, index) => {
             const selected = activeTab === tab.id;
             const TabIcon = tab.Icon;
@@ -823,7 +825,20 @@ export function MyBookings() {
             )}
           </div>
         </div>
-      </section>
+        </section>
+
+        <aside
+          aria-label="Rental and payment calendar"
+          className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 order-1 lg:order-2"
+        >
+          <RentalCalendarPanel
+            bookings={bookings}
+            onSelectBooking={(b) => setSelectedBookingId(b.id)}
+            onSelectPayment={(p) => setSelectedPaymentId(p.id)}
+            onRequestMarkPaid={(p) => setPaymentToMarkPaid(p)}
+          />
+        </aside>
+      </div>
 
       {/* Modals */}
       <BookingDetailsModal

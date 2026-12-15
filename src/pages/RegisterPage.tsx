@@ -130,7 +130,7 @@ export function RegisterPage() {
           <RoomMateLogo size="sm" />
           <div>
             <h2 className="text-2xl font-display font-bold text-[#202020]">
-              Create your RoomMate account
+              Create your Roomly account
             </h2>
             <p className="text-sm text-[#737373] mt-1">
               Register with your details to personalize your Lifestyle &amp; Preference Questionnaire.
@@ -337,7 +337,7 @@ export function RegisterPage() {
                 >
                   Terms and Conditions
                 </button>{' '}
-                of the RoomMate prototype.
+                of the Roomly prototype.
               </label>
             </div>
             {errors.terms && (

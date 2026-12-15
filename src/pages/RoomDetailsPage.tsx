@@ -399,7 +399,7 @@ export function RoomDetailsPage() {
               <p>
                 <strong>Prototype Notice:</strong> All ratings, category scores, and
                 written reviews below are fictional sample demonstration data to
-                preview the RoomMate interface and are not verified customer reviews.
+                preview the Roomly interface and are not verified customer reviews.
               </p>
             </div>
 

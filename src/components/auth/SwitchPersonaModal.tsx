@@ -20,7 +20,7 @@ export function SwitchPersonaModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Switch Demo Account"
-      subtitle="Preview RoomMate from different Cambodian student or young-professional profiles."
+      subtitle="Preview Roomly from different Cambodian student or young-professional profiles."
       maxWidthClass="max-w-xl"
       footer={
         <>

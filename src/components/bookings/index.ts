@@ -6,3 +6,4 @@ export { CancelBookingConfirmModal } from './CancelBookingConfirmModal';
 export { PaymentDetailsModal } from './PaymentDetailsModal';
 export { MarkPaidConfirmModal } from './MarkPaidConfirmModal';
 export { BookingsEmptyState } from './BookingsEmptyState';
+export { RentalCalendarPanel } from './RentalCalendarPanel';

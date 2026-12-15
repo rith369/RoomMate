@@ -92,7 +92,7 @@ export function MobileNavDrawer({
     >
       <div className="flex items-center justify-between px-5 py-4 bg-[#FFFFFF] border-b border-[#E5E3DA]">
         <h1 id={titleId} className="sr-only">
-          RoomMate Navigation Menu
+          Roomly Navigation Menu
         </h1>
         <RoomMateLogo size="sm" />
         <button

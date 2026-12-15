@@ -43,7 +43,7 @@ export function QuestionnaireConfirmation({
             </h1>
             <p className="text-sm sm:text-base text-[#202020]/80 leading-relaxed">
               Your personal profile, housing criteria, lifestyle habits, and roommate
-              expectations are saved. RoomMate will use these answers to rank matching
+              expectations are saved. Roomly will use these answers to rank matching
               rooms and calculate roommate compatibility scores.
             </p>
           </div>

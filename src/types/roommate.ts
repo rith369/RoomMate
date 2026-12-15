@@ -47,6 +47,19 @@ export interface VoluntaryContactLinks {
   contactNote?: string;
 }
 
+export type MutualMatchStatus =
+  | 'unmatched'
+  | 'incoming_request'
+  | 'request_sent'
+  | 'mutual_match';
+
+export interface RoommateMatchRecord {
+  roommateId: string;
+  userAgreed: boolean;
+  candidateAgreed: boolean;
+  updatedAt: string;
+}
+
 export interface RoommateProfile {
   id: string;
   fullName: string;

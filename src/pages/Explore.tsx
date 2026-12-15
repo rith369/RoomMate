@@ -46,7 +46,7 @@ export function Explore() {
   const searchInputId = useId();
 
   useEffect(() => {
-    document.title = 'Explore Guides & Tips — RoomMate';
+    document.title = 'Explore Guides & Tips — Roomly';
   }, []);
 
   useEffect(() => {
@@ -537,7 +537,7 @@ export function Explore() {
                     Popular Articles
                   </h2>
                   <p className="text-xs sm:text-sm text-[#737373]">
-                    Most-read guides among students and young professionals on RoomMate.
+                    Most-read guides among students and young professionals on Roomly.
                   </p>
                 </div>
               </div>

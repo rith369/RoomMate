@@ -12,7 +12,7 @@ export function TermsModal({ isOpen, onClose, onAccept }: TermsModalProps) {
     <ModalDialog
       isOpen={isOpen}
       onClose={onClose}
-      title="RoomMate Terms & Community Guidelines"
+      title="Roomly Terms & Community Guidelines"
       subtitle="Prototype agreement for Cambodian student & young-professional housing."
       maxWidthClass="max-w-lg"
       footer={
@@ -38,7 +38,7 @@ export function TermsModal({ isOpen, onClose, onAccept }: TermsModalProps) {
         <div className="p-3.5 rounded-xl bg-[#A8C7FA]/25 border border-[#242424] flex items-start gap-2.5">
           <ShieldCheck className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="text-xs leading-relaxed">
-            <strong>Frontend-Only Prototype Notice:</strong> RoomMate stores your demo
+            <strong>Frontend-Only Prototype Notice:</strong> Roomly stores your demo
             account, roommate preferences, saved listings, and bookings exclusively in
             your browser&apos;s LocalStorage. No external server or payment gateway is connected.
           </p>

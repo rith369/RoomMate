@@ -14,7 +14,7 @@ export function NotFoundPage() {
           </Badge>
         </div>
         <h1 className="text-2xl font-display font-bold text-[#202020]">
-          This RoomMate page does not exist
+          This Roomly page does not exist
         </h1>
         <p className="text-sm text-[#737373]">
           The link you followed may have moved. Return to Find a Room to continue exploring accommodations in Cambodia.

@@ -41,8 +41,8 @@ export function ArticleDetails() {
 
   useEffect(() => {
     document.title = article
-      ? `${article.title} — Explore | RoomMate`
-      : 'Article Not Found — Explore | RoomMate';
+      ? `${article.title} — Explore | Roomly`
+      : 'Article Not Found — Explore | Roomly';
   }, [article]);
 
   if (!article) {

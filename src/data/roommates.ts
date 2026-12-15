@@ -444,10 +444,12 @@ export const ROOMMATES_DATA: RoommateProfile[] = [
     preferredHouseholdVibe: 'Independent Roommates',
     preferredGuestPolicy: 'Rare Guests Only',
     contact: {
-      shareTelegram: false,
+      shareTelegram: true,
+      telegramUrl: 'https://t.me/devi_prak_demo',
+      telegramHandle: '@devi_prak_demo',
       shareMessenger: false,
       contactNote:
-        'Devi currently keeps external contact links private until confirming hospital rotation dates.',
+        'Checks Telegram in the evening after UHS clinical rotations.',
     },
   },
   {
@@ -645,7 +647,7 @@ export const ROOMMATES_DATA: RoommateProfile[] = [
     shortBio:
       'RUPP International Studies student looking for an early-bird female roommate in Toul Kork or BKK3.',
     fullIntroduction:
-      'I just joined RoomMate this week! Studying International Relations at RUPP, love morning runs around Olympic Stadium, keep shared bathrooms spotless, and cook healthy dinners most nights.',
+      'I just joined Roomly this week! Studying International Relations at RUPP, love morning runs around Olympic Stadium, keep shared bathrooms spotless, and cook healthy dinners most nights.',
     lifestyleTags: ['Balanced', 'Early Bird', 'RUPP', 'Cooks Daily'],
     preferredLocations: ['Toul Kork', 'Boeung Keng Kang 3 (BKK3)'],
     budgetMinUsd: 140,

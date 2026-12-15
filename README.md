@@ -1,6 +1,6 @@
-# RoomMate Cambodia
+# Roomly Cambodia
 
-**RoomMate** is a student and young professional housing discovery, independent-living guide, and roommate-matching web application tailored for Phnom Penh, Cambodia.
+**Roomly** is a student and young professional housing discovery, independent-living guide, and roommate-matching web application tailored for Phnom Penh, Cambodia.
 
 Built with **React 19**, **Vite**, **TypeScript**, and **Tailwind CSS v4** following an **80/20 Soft Neobrutalism** design system — combining clean warm editorial surfaces (`#F8F7F2`, `#FFFFFF`) with high-contrast borders (`#242424`) and energetic accents (`#B9E769`, `#A8C7FA`, `#FFD166`).
 

@@ -59,7 +59,7 @@ export function Avatar({
       )}
       {verified && (
         <span
-          title="Verified RoomMate Identity"
+          title="Verified Roomly Identity"
           className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-[#B9E769] border border-[#242424] flex items-center justify-center"
         >
           <ShieldCheck className="h-2.5 w-2.5 text-[#202020]" aria-hidden="true" />

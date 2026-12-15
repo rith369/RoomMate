@@ -43,7 +43,7 @@ export function RoomMateLogo({ to, showTag = true, size = 'md' }: RoomMateLogoPr
       </span>
       <span className="flex items-center gap-1.5">
         <span className={`${titleSize} font-display font-bold tracking-tight text-[#202020]`}>
-          RoomMate
+          Roomly
         </span>
         {showTag && (
           <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[#FFD166] text-[#202020] border border-[#242424] rounded-md leading-none">
@@ -59,7 +59,7 @@ export function RoomMateLogo({ to, showTag = true, size = 'md' }: RoomMateLogoPr
       <Link
         to={to}
         className="inline-flex items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#242424]"
-        aria-label="RoomMate home"
+        aria-label="Roomly home"
       >
         {content}
       </Link>

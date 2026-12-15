@@ -185,12 +185,12 @@ export function LoginPage() {
           </div>
         )}
 
-        {/* Header: RoomMate Logo + Welcome Heading */}
+        {/* Header: Roomly Logo + Welcome Heading */}
         <div className="space-y-3 mb-5">
           <RoomMateLogo size="sm" />
           <div>
             <h2 className="text-2xl font-display font-bold text-[#202020]">
-              Welcome back to RoomMate
+              Welcome back to Roomly
             </h2>
             <p className="text-sm text-[#737373] mt-1">
               Log in to access your saved rooms, roommate matches, and rental bookings.
