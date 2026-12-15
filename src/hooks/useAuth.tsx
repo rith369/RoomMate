@@ -26,6 +26,8 @@ import type {
   RegisterInput,
   RememberMeState,
   RoomListing,
+  UpdatePersonalProfileInput,
+  UserAccountSettings,
 } from '../types';
 import { useLocalStorage } from './useLocalStorage';
 import { resetRoommateMatchesStorage } from './useRoommateMatches';
@@ -33,6 +35,24 @@ import { resetRoommateMatchesStorage } from './useRoommateMatches';
 const ACCOUNTS_STORAGE_KEY = 'roommate_accounts_v1';
 const SESSION_STORAGE_KEY = 'roommate_session_v1';
 const REMEMBER_STORAGE_KEY = 'roommate_remember_v1';
+
+export const DEFAULT_AVATAR_URL = '/images/avatars/default-profile.svg';
+
+export const DEFAULT_USER_ACCOUNT_SETTINGS: UserAccountSettings = {
+  language: 'English',
+  notifications: {
+    bookingUpdates: true,
+    paymentReminders: true,
+    newRoomRecommendations: true,
+    roommateRecommendations: true,
+  },
+  privacy: {
+    profileVisibility: 'Roomly Members Only',
+    contactVisibility: 'Mutual Matches Only',
+    showUniversityOrOccupation: true,
+    allowCompatibilityIndexing: true,
+  },
+};
 
 const INITIAL_SESSION: AuthSession = {
   isAuthenticated: false,
@@ -148,15 +168,34 @@ function reconcileDemoBookings(
   return [...customUserBookings, ...seeded];
 }
 
+function mergeAccountSettings(
+  settings?: UserAccountSettings
+): UserAccountSettings {
+  return {
+    language: settings?.language ?? DEFAULT_USER_ACCOUNT_SETTINGS.language,
+    notifications: {
+      ...DEFAULT_USER_ACCOUNT_SETTINGS.notifications,
+      ...(settings?.notifications ?? {}),
+    },
+    privacy: {
+      ...DEFAULT_USER_ACCOUNT_SETTINGS.privacy,
+      ...(settings?.privacy ?? {}),
+    },
+    updatedAt: settings?.updatedAt,
+  };
+}
+
 function normalizeAccount(account: DemoUserAccount): DemoUserAccount {
   return {
     ...account,
+    avatarUrl: account.avatarUrl || DEFAULT_AVATAR_URL,
     questionnaireCompleted: account.questionnaireCompleted ?? true,
     questionnaireAnswers: {
       ...deriveQuestionnaireAnswersFromAccount(account),
       ...(account.questionnaireAnswers ?? {}),
     },
     bookings: reconcileDemoBookings(account.id, account.bookings),
+    accountSettings: mergeAccountSettings(account.accountSettings),
   };
 }
 
@@ -192,6 +231,12 @@ export interface RegisterResult {
   redirectTo?: string;
 }
 
+export interface UpdateProfileResult {
+  ok: boolean;
+  field?: 'fullName' | 'email' | 'phone' | 'organization' | 'dateOfBirth';
+  message: string;
+}
+
 interface AuthContextValue {
   accounts: DemoUserAccount[];
   currentUser: DemoUserAccount;
@@ -211,10 +256,18 @@ interface AuthContextValue {
     email: string,
     newPassword: string
   ) => { ok: boolean; message: string };
+  updatePersonalProfile: (input: UpdatePersonalProfileInput) => UpdateProfileResult;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => { ok: boolean; message: string };
+  updateAccountSettings: (settings: UserAccountSettings) => void;
+  deleteCurrentAccount: () => { redirectTo: string };
   setQuestionnaireCompleted: (completed: boolean, accountId?: string) => void;
   saveQuestionnaireAnswers: (answers: LifestyleQuestionnaireAnswers) => void;
   isRoomSaved: (roomId: string) => boolean;
   toggleSavedRoom: (room: RoomListing) => boolean;
+  removeSavedRoomById: (roomId: string) => void;
   submitBookingRequest: (params: {
     room: RoomListing;
     moveInDate: string;
@@ -245,11 +298,12 @@ function createNewRegisteredAccount(input: RegisterInput): DemoUserAccount {
     roleType: 'University Student',
     phone: '+855 12 000 000',
     currentDistrict: 'Toul Kork',
-    avatarUrl: '',
+    avatarUrl: DEFAULT_AVATAR_URL,
     verifiedId: false,
     bio: 'New Roomly member setting up lifestyle preferences and exploring accommodation across Cambodia.',
     memberSince: new Date().toISOString().slice(0, 10),
     questionnaireCompleted: false,
+    accountSettings: DEFAULT_USER_ACCOUNT_SETTINGS,
     questionnaireAnswers: deriveQuestionnaireAnswersFromAccount({
       roleType: 'University Student',
       organization: 'Phnom Penh, Cambodia',
@@ -566,6 +620,267 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [currentUser.id, currentUser.savedRooms, setAccounts]
   );
 
+  const removeSavedRoomById = useCallback(
+    (roomId: string) => {
+      const target = currentUser.savedRooms.find((r) => r.id === roomId);
+      setAccounts((prev) =>
+        prev.map((acc) => {
+          if (acc.id !== currentUser.id) return normalizeAccount(acc);
+          const normalized = normalizeAccount(acc);
+          return {
+            ...normalized,
+            savedRooms: normalized.savedRooms.filter((r) => r.id !== roomId),
+          };
+        })
+      );
+      if (target) {
+        setStatusBanner(`Removed "${target.title}" from Saved Rooms.`);
+      }
+    },
+    [currentUser.id, currentUser.savedRooms, setAccounts]
+  );
+
+  const updatePersonalProfile = useCallback(
+    (input: UpdatePersonalProfileInput): UpdateProfileResult => {
+      const cleanName = input.fullName.trim();
+      const cleanEmail = input.email.trim().toLowerCase();
+      const cleanPhone = input.phone.trim();
+      const cleanOrg = input.organization.trim();
+      const cleanRoleTitle = input.roleTitle.trim();
+      const cleanBio = input.bio.trim();
+
+      if (cleanName.length < 2) {
+        return {
+          ok: false,
+          field: 'fullName',
+          message: 'Please enter your full name (at least 2 characters).',
+        };
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+        return {
+          ok: false,
+          field: 'email',
+          message: 'Please enter a valid email address (e.g., sophea@rupp.edu.kh).',
+        };
+      }
+      const emailTaken = accounts.some(
+        (acc) =>
+          acc.id !== currentUser.id && acc.email.toLowerCase() === cleanEmail
+      );
+      if (emailTaken) {
+        return {
+          ok: false,
+          field: 'email',
+          message:
+            'Another account in LocalStorage is already using that email address.',
+        };
+      }
+      const phoneDigits = cleanPhone.replace(/\D/g, '');
+      if (!/^[+\d][\d\s\-()]{6,22}$/.test(cleanPhone) || phoneDigits.length < 7) {
+        return {
+          ok: false,
+          field: 'phone',
+          message:
+            'Please enter a valid Cambodia phone number (at least 7 digits).',
+        };
+      }
+      if (cleanOrg.length < 2) {
+        return {
+          ok: false,
+          field: 'organization',
+          message: 'Please enter your university or workplace.',
+        };
+      }
+
+      let nextAge = currentUser.age;
+      const cleanDob = input.dateOfBirth?.trim() || undefined;
+      if (cleanDob) {
+        const dobDate = new Date(cleanDob);
+        const now = new Date();
+        if (
+          Number.isNaN(dobDate.getTime()) ||
+          dobDate > now ||
+          dobDate.getFullYear() < 1940
+        ) {
+          return {
+            ok: false,
+            field: 'dateOfBirth',
+            message: 'Please choose a valid date of birth between 1940 and today.',
+          };
+        }
+        let computedAge = now.getFullYear() - dobDate.getFullYear();
+        const mDiff = now.getMonth() - dobDate.getMonth();
+        if (
+          mDiff < 0 ||
+          (mDiff === 0 && now.getDate() < dobDate.getDate())
+        ) {
+          computedAge -= 1;
+        }
+        if (computedAge >= 16 && computedAge <= 99) {
+          nextAge = computedAge;
+        }
+      }
+
+      const previousEmail = currentUser.email.toLowerCase();
+      if (
+        rememberState.rememberMe &&
+        rememberState.email.toLowerCase() === previousEmail
+      ) {
+        setRememberState({ rememberMe: true, email: cleanEmail });
+      }
+
+      const nextAvatar = input.avatarUrl.trim() || DEFAULT_AVATAR_URL;
+
+      setAccounts((prev) =>
+        prev.map((acc) => {
+          if (acc.id !== currentUser.id) return normalizeAccount(acc);
+          const normalized = normalizeAccount(acc);
+          const nextGender = input.gender ?? normalized.gender;
+          return {
+            ...normalized,
+            fullName: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone,
+            gender: nextGender,
+            dateOfBirth: cleanDob,
+            age: nextAge,
+            roleType: input.roleType,
+            roleTitle:
+              cleanRoleTitle ||
+              (input.roleType === 'Young Professional'
+                ? 'Young Professional'
+                : 'University Student'),
+            organization: cleanOrg,
+            bio: cleanBio || normalized.bio,
+            avatarUrl: nextAvatar,
+            questionnaireAnswers: {
+              ...normalized.questionnaireAnswers,
+              gender: nextGender ?? normalized.questionnaireAnswers.gender,
+              age: nextAge,
+              occupationStatus:
+                input.roleType === 'Young Professional'
+                  ? 'Young Professional'
+                  : 'University Student',
+              institutionOrEmployer: cleanOrg,
+              updatedAt: new Date().toISOString(),
+            },
+          };
+        })
+      );
+
+      setStatusBanner(
+        `Profile updated and saved locally for ${cleanName}.`
+      );
+      return {
+        ok: true,
+        message: 'Personal information saved to LocalStorage.',
+      };
+    },
+    [
+      accounts,
+      currentUser.age,
+      currentUser.email,
+      currentUser.id,
+      rememberState.email,
+      rememberState.rememberMe,
+      setAccounts,
+      setRememberState,
+    ]
+  );
+
+  const changePassword = useCallback(
+    (
+      currentPassword: string,
+      newPassword: string
+    ): { ok: boolean; message: string } => {
+      if (!currentPassword) {
+        return {
+          ok: false,
+          message: 'Please enter your current demo password.',
+        };
+      }
+      if (currentPassword !== currentUser.demoPassword) {
+        return {
+          ok: false,
+          message: 'Current password does not match your stored demo password.',
+        };
+      }
+      if (newPassword.length < 6) {
+        return {
+          ok: false,
+          message: 'New password must be at least 6 characters long.',
+        };
+      }
+      if (newPassword === currentPassword) {
+        return {
+          ok: false,
+          message: 'Please choose a new password different from your current one.',
+        };
+      }
+
+      setAccounts((prev) =>
+        prev.map((acc) =>
+          acc.id === currentUser.id
+            ? { ...normalizeAccount(acc), demoPassword: newPassword }
+            : normalizeAccount(acc)
+        )
+      );
+      setStatusBanner(
+        'Demo password updated locally in browser LocalStorage.'
+      );
+      return {
+        ok: true,
+        message: 'Demo password updated successfully.',
+      };
+    },
+    [currentUser.demoPassword, currentUser.id, setAccounts]
+  );
+
+  const updateAccountSettings = useCallback(
+    (settings: UserAccountSettings) => {
+      const stamped: UserAccountSettings = {
+        ...settings,
+        updatedAt: new Date().toISOString(),
+      };
+      setAccounts((prev) =>
+        prev.map((acc) =>
+          acc.id === currentUser.id
+            ? { ...normalizeAccount(acc), accountSettings: stamped }
+            : normalizeAccount(acc)
+        )
+      );
+    },
+    [currentUser.id, setAccounts]
+  );
+
+  const deleteCurrentAccount = useCallback((): { redirectTo: string } => {
+    const remaining = accounts.filter((acc) => acc.id !== currentUser.id);
+    const nextAccounts = remaining.length > 0 ? remaining : DEMO_ACCOUNTS;
+
+    if (
+      rememberState.email.toLowerCase() === currentUser.email.toLowerCase()
+    ) {
+      setRememberState({ rememberMe: false, email: '' });
+    }
+
+    setAccounts(nextAccounts);
+    setSession({
+      isAuthenticated: false,
+      activeAccountId: nextAccounts[0]?.id ?? DEFAULT_DEMO_ACCOUNT_ID,
+      lastLoginAt: null,
+    });
+    setStatusBanner(null);
+
+    return { redirectTo: '/login' };
+  }, [
+    accounts,
+    currentUser.email,
+    currentUser.id,
+    rememberState.email,
+    setAccounts,
+    setRememberState,
+    setSession,
+  ]);
   const submitBookingRequest = useCallback(
     (params: {
       room: RoomListing;
@@ -798,10 +1113,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginWithCredentials,
       registerAccount,
       resetPassword,
+      updatePersonalProfile,
+      changePassword,
+      updateAccountSettings,
+      deleteCurrentAccount,
       setQuestionnaireCompleted,
       saveQuestionnaireAnswers,
       isRoomSaved,
       toggleSavedRoom,
+      removeSavedRoomById,
       submitBookingRequest,
       cancelBooking,
       markPaymentAsPaid,
@@ -821,10 +1141,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginWithCredentials,
       registerAccount,
       resetPassword,
+      updatePersonalProfile,
+      changePassword,
+      updateAccountSettings,
+      deleteCurrentAccount,
       setQuestionnaireCompleted,
       saveQuestionnaireAnswers,
       isRoomSaved,
       toggleSavedRoom,
+      removeSavedRoomById,
       submitBookingRequest,
       cancelBooking,
       markPaymentAsPaid,

@@ -62,8 +62,7 @@ Do **not** break or rebuild completed features when adding new sections:
   - **Explore:** `Explore.tsx`, `ExplorePage.tsx`, `ArticleDetails.tsx`, `src/components/explore/`, `src/data/articles.ts` (16 multi-section guides across 6 categories, search, sorting, category filtering, TOC, related articles, and persistent bookmarks).
   - **Find Roommates:** `FindRoommates.tsx`, `FindRoommatesPage.tsx`, `RoommateDetails.tsx`, `src/components/roommates/` (`TopMatchSpotlight`, `RoommateCard`, `RoommateFiltersPanel`, `ContactRoommateModal`, `MyRoommatePreferencesSection`), `src/data/roommates.ts`, `src/utils/roommateCompatibility.ts`, `src/hooks/useRoommateMatches.ts` (orbital Top Match Spotlight, weighted compatibility scoring, filters/sorting, editable preferences, and 2-user mutual-match social media safety gate — no search bar).
   - **My Bookings:** `MyBookings.tsx`, `MyBookingsPage.tsx`, `src/components/bookings/`, `src/data/bookings.ts`, `src/data/payments.ts` (unified reservations + simulated payment tracking connected to `Find a Room` booking requests).
-- **Placeholder Routes Ready for Future Development:**
-  - `ProfilePage.tsx` (`/profile`)
+  - **Profile:** `Profile.tsx`, `ProfilePage.tsx`, `src/components/profile/` (profile overview, LocalStorage-compressed avatar upload & default portrait fallback, personal info editing, accommodation & roommate preference editors synced with `Find a Room` and `Find Roommates`, synced `Saved Rooms`, notification/language/password account settings, privacy controls, and simulated account deletion & logout confirmation).
 
 ## 6. LocalStorage Keys
 

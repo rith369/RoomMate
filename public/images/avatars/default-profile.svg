@@ -1,0 +1,19 @@
+<svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Default Roomly user profile illustration">
+  <rect width="240" height="240" rx="48" fill="#F8F7F2" />
+  <circle cx="192" cy="48" r="24" fill="#FFD166" stroke="#242424" stroke-width="4" />
+  <circle cx="48" cy="56" r="14" fill="#B9E769" stroke="#242424" stroke-width="4" />
+  <circle cx="120" cy="86" r="38" fill="#A8C7FA" stroke="#242424" stroke-width="5" />
+  <path
+    d="M52 214C52 170.922 82.4446 136 120 136C157.555 136 188 170.922 188 214"
+    fill="#B9E769"
+    stroke="#242424"
+    stroke-width="5"
+    stroke-linecap="round"
+  />
+  <path
+    d="M96 140C103.5 148 111.5 152 120 152C128.5 152 136.5 148 144 140"
+    stroke="#242424"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+</svg>

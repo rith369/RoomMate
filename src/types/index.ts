@@ -19,6 +19,13 @@ export type {
 } from './booking';
 export type {
   UserRoleType,
+  AppLanguageOption,
+  ProfileVisibilityOption,
+  ContactVisibilityOption,
+  NotificationPreferences,
+  PrivacySecuritySettings,
+  UserAccountSettings,
+  UpdatePersonalProfileInput,
   RoommatePreferences,
   DemoUserAccount,
   AuthSession,
